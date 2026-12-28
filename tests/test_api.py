@@ -1,6 +1,6 @@
 import pandas as pd
 import pytest
-from app.main import model
+from app.main import classifier, encoder, explainer, model
 from app.models import SavedPrediction
 from app.schemas import FEATURES
 
@@ -32,10 +32,26 @@ def test_prediction_matches_pipeline(client, passenger, expected):
     assert response.status_code == 200
     row = pd.DataFrame([passenger])
     saved = response.json()
-    assert saved.keys() == {'id', 'created_at', 'passenger', 'satisfaction', 'probability'}
+    assert saved.keys() == {'id', 'created_at', 'passenger', 'satisfaction', 'probability', 'reasons'}
     assert saved['passenger'] == passenger
     assert (saved['satisfaction'], saved['probability']) == (expected, model.predict_proba(row).max())
     assert model.predict(row)[0] == expected
+
+
+@pytest.mark.parametrize('change', [{}, {'arrival_delay_in_minutes': None}])
+def test_reasons_are_the_strongest_pushes(client, change):
+    passenger = {**UNHAPPY, **change}
+    encoded = encoder.transform(pd.DataFrame([passenger]).astype({'arrival_delay_in_minutes': float}))
+    pushes = explainer.shap_values(encoded)[0]
+    # The pushes explain the whole prediction: with the base value they add up to the model's own score.
+    assert pushes.sum() + explainer.expected_value[0] == pytest.approx(classifier.decision_function(encoded)[0])
+
+    reasons = client.post('/predict', json=passenger).json()['reasons']
+    strongest = sorted(zip(encoder.get_feature_names_out(), pushes), key=lambda item: -abs(item[1]))[:3]
+    assert reasons == [{'feature': name.split('__')[1], 'effect': 'raised' if push > 0 else 'lowered'}
+                       for name, push in strongest]
+    assert {'feature': 'type_of_travel', 'effect': 'lowered'} in reasons
+    assert 'reasons' not in client.get('/predictions').json()[0]
 
 
 def test_arrival_delay_is_optional(client):
@@ -78,6 +94,8 @@ def test_malformed_body_is_rejected(client, body):
 def test_newest_20_predictions_are_listed(client):
     assert client.get('/predictions').json() == []
     saved = [client.post('/predict', json={**HAPPY, 'age': age}).json() for age in range(20, 41)]
+    for prediction in saved:
+        del prediction['reasons']  # not stored, so not listed
     assert client.get('/predictions').json() == saved[:0:-1]
 
 

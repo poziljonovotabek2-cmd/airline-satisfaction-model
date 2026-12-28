@@ -68,7 +68,7 @@ curl http://localhost:8010/predict -H 'Content-Type: application/json' -d '{
 }'
 ```
 
-The response holds `id`, `created_at`, the `passenger` you sent, `satisfaction` and the `probability` of that predicted class. `arrival_delay_in_minutes` may be omitted. Invalid input returns 422 with the reason for each field; a body that cannot be read at all returns 400.
+The response holds `id`, `created_at`, the `passenger` you sent, `satisfaction`, the `probability` of that predicted class, and `reasons`: the three inputs that moved the model most, strongest first, and whether each raised or lowered the chance of "satisfied". Reasons come from [SHAP](https://shap.readthedocs.io) values and are not stored, so `GET /predictions` does not return them. `arrival_delay_in_minutes` may be omitted. Invalid input returns 422 with the reason for each field; a body that cannot be read at all returns 400.
 
 Numbers must be JSON integers: send `44`, not `44.0`, although the dataset's CSV writes arrival delays as `44.0`.
 
@@ -133,6 +133,7 @@ The tests use an in-memory SQLite database. GitHub Actions runs them, builds the
 - Most inputs are the passenger's own ratings from the same survey, so this describes survey answers; it does not forecast satisfaction before a flight.
 - The dataset page does not name the airline or say when the survey was made. Results may not carry over to other airlines.
 - A rating of 0 is documented as "not applicable" only for inflight wifi. Other ratings also contain 0, but its meaning there is not documented. The model treats 0 as the lowest number on the scale.
+- The reasons explain the model, not what caused a passenger's opinion. Inputs that vary together, such as wifi and online booking, can share or swap credit.
 - Gender and age are model inputs. Accuracy by group is reported above, but no wider fairness review was done.
 - Values outside the training range (age 7-85, distance 31-4983, departure delay up to 1592, arrival delay up to 1584) are accepted but are extrapolation.
 - The API has no login or rate limiting: anyone who can reach it can read the saved predictions. Compose publishes it on localhost only; keep it that way. The app also refuses host names other than `localhost` and `127.0.0.1` (see `app/main.py`).

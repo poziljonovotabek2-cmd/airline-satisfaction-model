@@ -96,6 +96,12 @@
     #pass dl::after { left: auto; right: -10px; }
     dt { font-size: .8125rem; color: var(--text-2); }
     dd { font-size: 1.125rem; }
+    #pass .why { padding-block: 16px 20px; border-top: 1px solid var(--line); }
+    .why h3 { margin: 0; }
+    .why p { font-size: .8125rem; color: var(--text-2); }
+    .why ol { margin: 12px 0; padding-left: 20px; }
+    .why li + li { margin-top: 8px; }
+    .why li span { display: block; font-size: .8125rem; color: var(--text-2); }
     #no-pass { border: 2px dashed var(--control); border-radius: 14px; padding: 24px 20px; color: var(--text-2); }
     #no-pass h2 { color: var(--text); }
 
@@ -343,6 +349,12 @@
         <div><dt>Travel</dt><dd data-pass="travel"></dd></div>
         <div><dt>Distance</dt><dd data-pass="distance"></dd></div>
       </dl>
+      <div class="why">
+        <h3>Why this result?</h3>
+        <p>What moved the model most, strongest first</p>
+        <ol id="reasons"></ol>
+        <p>This explains the model, not what caused the passenger's opinion.</p>
+      </div>
     </div>
     <p id="announce" class="sr" role="status"></p>
   </aside>
@@ -377,6 +389,15 @@
     };
   }
 
+  const labelOf = name => $(`label[for="${name}"], #${name} > legend`).textContent;
+
+  // An input as the form words it, such as "Type of travel: Personal" or "Seat comfort: 2 of 5".
+  function describeInput(name, value) {
+    const option = $(`option[value="${value}"]`);
+    const text = value === null ? 'not given' : $(`#${name} > legend`) ? `${value} of 5` : option?.textContent ?? value;
+    return `${labelOf(name).replace(' (optional)', '')}: ${text}`;
+  }
+
   function showPass(prediction) {
     const text = {
       ...describe(prediction),
@@ -384,6 +405,12 @@
       distance: prediction.passenger.flight_distance.toLocaleString(),
     };
     for (const slot of document.querySelectorAll('[data-pass]')) slot.textContent = text[slot.dataset.pass];
+    $('#reasons').replaceChildren(...prediction.reasons.map(({feature, effect}) => {
+      const item = document.createElement('li');
+      item.textContent = describeInput(feature, prediction.passenger[feature]);
+      item.appendChild(document.createElement('span')).textContent = `${effect} the chance of satisfied`;
+      return item;
+    }));
     $('#pass time').textContent = text.time;
     $('#pass time').dateTime = prediction.created_at;
     $('#pass').className = text.tone;
@@ -407,7 +434,7 @@
         if (!control) return item.textContent = msg;
         const link = item.appendChild(document.createElement('a'));
         link.href = `#${name}`;
-        link.textContent = `${$(`label[for="${name}"], #${name} > legend`).textContent}: ${msg}`;
+        link.textContent = `${labelOf(name)}: ${msg}`;
         link.onclick = event => { event.preventDefault(); control.focus(); };
         control.setAttribute('aria-invalid', 'true');
         control.setAttribute('aria-describedby', item.id);

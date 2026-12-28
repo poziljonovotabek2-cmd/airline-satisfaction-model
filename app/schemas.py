@@ -44,3 +44,12 @@ class Prediction(BaseModel):
     passenger: Passenger
     satisfaction: Literal['satisfied', 'neutral or dissatisfied']
     probability: float = Field(ge=0, le=1, description='Probability of the predicted class')
+
+
+class Reason(BaseModel):
+    feature: str
+    effect: Literal['raised', 'lowered'] = Field(description="Effect on the chance of 'satisfied'")
+
+
+class ExplainedPrediction(Prediction):
+    reasons: list[Reason] = Field(description='The three inputs that moved the model most, strongest first')

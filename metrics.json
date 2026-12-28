@@ -1,0 +1,19 @@
+{
+  "scikit_learn": "1.10.0",
+  "train_rows": 103904,
+  "test_rows": 25976,
+  "majority_class_accuracy": 0.561,
+  "accuracy": 0.9637,
+  "f1_satisfied": 0.958,
+  "roc_auc": 0.995,
+  "accuracy_by_gender": {
+    "Female": 0.963,
+    "Male": 0.9645
+  },
+  "accuracy_by_age": {
+    "0-24": 0.9567,
+    "25-44": 0.9614,
+    "45-64": 0.9705,
+    "65+": 0.9619
+  }
+}

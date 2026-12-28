@@ -1,0 +1,11 @@
+.git
+.github
+.venv
+**/__pycache__
+.pytest_cache
+data
+airline.zip
+.env
+tests
+airline_passanger_satisfaction.joblib
+notebooks

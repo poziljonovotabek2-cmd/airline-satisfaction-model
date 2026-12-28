@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Airline passenger satisfaction</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: light-dark(#f1f2f2, #131415);
+      --card: light-dark(#fff, #1c1d1f);
+      --raised: light-dark(#f1f2f2, #292b2d);
+      --line: light-dark(#17191a1a, #eceded1f);
+      --control: light-dark(#7e8486, #7f8588);
+      --text: light-dark(#17191a, #eceded);
+      --text-2: light-dark(#50565a, #a9aeb1);
+      --accent: light-dark(#0b5a63, #7cc3cb);
+      --on-accent: light-dark(#fff, #08262a);
+      --error: light-dark(#b3261e, #ff9a92);
+      --seat-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 44'%3E%3Cpath d='M11 22V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v13a3.5 3.5 0 0 1 7 0v14a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V22a3.5 3.5 0 0 1 7 0z'/%3E%3C/svg%3E");
+      --seat-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 44' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M11 22V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v13a3.5 3.5 0 0 1 7 0v14a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V22a3.5 3.5 0 0 1 7 0v10h18V22'/%3E%3C/svg%3E");
+      --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E");
+      --minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E");
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--page); color: var(--text); font: .9375rem/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+    h1, h2, h3, p, ul, dl, dd { margin: 0; }
+    h1 { font-size: 1.875rem; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+    h2 { font-size: 1.125rem; font-weight: 500; }
+    h3 { font-size: .9375rem; font-weight: 500; margin: 24px 0 12px; }
+    header p, .note { color: var(--text-2); max-width: 44rem; margin-top: 4px; text-wrap: balance; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    main { display: grid; gap: 24px 32px; max-width: 1360px; margin: auto; padding: 32px 16px 48px; }
+    main > *, form { min-width: 0; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; }
+    form { display: grid; gap: 16px; }
+    @media (min-width: 40rem) { .card { padding: 24px; } main { padding-inline: 32px; } }
+    @media (min-width: 64rem) {
+      main { grid-template-columns: 1fr 22rem; }
+      header { grid-column: 1 / -1; }
+      aside { grid-area: 2 / 2 / span 2; align-self: start; position: sticky; top: 24px; }
+    }
+
+    .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: 16px; align-items: end; margin-top: 16px; }
+    .fields label, legend { font-size: .8125rem; color: var(--text-2); }
+    .fields :is(input, select) { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 12px; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--control); border-radius: 8px; }
+    .ratings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 16px 24px; }
+    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    legend { padding: 0; margin-bottom: 4px; }
+
+    /* A rating is a row of five seats. The radio input is the seat, its label text sits on the seat back. */
+    .seats { display: inline-flex; vertical-align: middle; }
+    fieldset label { display: inline-grid; cursor: pointer; }
+    fieldset label > * { grid-area: 1 / 1; }
+    fieldset label span { position: relative; justify-self: center; margin-top: 8px; font-size: .8125rem; line-height: 20px; pointer-events: none; }
+    [type=radio] { appearance: none; position: relative; width: 40px; height: 44px; margin: 0; border-radius: 8px; cursor: inherit; }
+    .seats input::before, .seats input::after { content: ""; position: absolute; inset: 0; }
+    .seats input::before { background: var(--seat, var(--card)); mask: var(--seat-fill); }
+    .seats input::after { background: var(--control); mask: var(--seat-line); }
+    .seats label:hover { --seat: var(--raised); }
+    .seats label:has(~ label :checked) { --seat: color-mix(in srgb, var(--accent) 20%, var(--card)); }
+    .seats label:has(:checked) { --seat: var(--accent); --control: var(--accent); color: var(--on-accent); font-weight: 600; }
+    .zero { margin-left: 8px; vertical-align: middle; color: var(--text-2); }
+    .zero input { width: 32px; height: 32px; border: 1px solid var(--line); }
+    .zero span { margin-top: 6px; }
+    .zero:hover input { background: var(--raised); }
+    .zero:has(:checked) { color: var(--text); font-weight: 600; }
+    .zero :checked { background: var(--raised); border: 2px solid var(--text); }
+
+    button { min-height: 44px; padding: 0 20px; font: inherit; font-weight: 500; border: 1px solid transparent; border-radius: 8px; cursor: pointer; justify-self: start; }
+    form button { color: var(--on-accent); background: var(--accent); }
+    button:hover { filter: brightness(1.1); }
+    button[aria-disabled=true] { opacity: .6; cursor: progress; }
+    #retry { color: var(--text); background: var(--raised); margin-top: 12px; }
+
+    #error { border: 1px solid var(--error); border-radius: 8px; padding: 12px 16px; background: var(--card); }
+    #error ul { padding-left: 20px; }
+    #error a { display: inline-block; vertical-align: top; padding: 2px 0; color: var(--error); }
+    .fields [aria-invalid] { border: 2px solid var(--error); }
+    fieldset:has([aria-invalid]) legend { color: var(--error); font-weight: 600; }
+
+    /* Boarding pass: a tear line with a notch on each side, notches in the page color. */
+    #pass { background: var(--card); border-radius: 14px; overflow: hidden; }
+    #pass > * { padding: 12px 20px; }
+    .strip { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; font-size: .875rem; color: var(--on-accent); background: var(--accent); }
+    #pass.no .strip { color: var(--card); background: var(--text-2); }
+    #pass .outcome { padding-block: 24px; }
+    .outcome .verdict { font-size: 1.625rem; line-height: 1.2; overflow-wrap: anywhere; }
+    .outcome p + p { margin-top: 8px; color: var(--text-2); }
+    .outcome strong { font-size: 1.125rem; font-weight: 500; color: var(--text); }
+    #pass dl { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 16px; padding-block: 20px; border-top: 2px dashed var(--control); }
+    #pass dl::before, #pass dl::after { content: ""; position: absolute; top: -11px; left: -10px; width: 20px; height: 20px; border-radius: 50%; background: var(--page); }
+    #pass dl::after { left: auto; right: -10px; }
+    dt { font-size: .8125rem; color: var(--text-2); }
+    dd { font-size: 1.125rem; }
+    #no-pass { border: 2px dashed var(--control); border-radius: 14px; padding: 24px 20px; color: var(--text-2); }
+    #no-pass h2 { color: var(--text); }
+
+    .verdict { display: flex; gap: .5em; align-items: center; }
+    .verdict::before { content: ""; flex: none; width: 1.125em; height: 1.125em; background: currentColor; mask: var(--check); }
+    .no .verdict::before { mask-image: var(--minus); }
+    .yes .verdict { color: var(--accent); }
+
+    #history-status { margin-top: 12px; color: var(--text-2); }
+    table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: .875rem; }
+    th { font-weight: 400; color: var(--text-2); text-align: left; }
+    th, td { height: 40px; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+    tr > :nth-child(4), tr > :last-child { text-align: right; }
+    tr > :nth-child(4) { padding-right: 32px; }
+    tr > :last-child { padding-right: 0; }
+    tbody tr:last-child td { border: 0; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (max-width: 45rem) {
+      /* Stack each prediction: verdict and probability, time, then the rest. The explicit ARIA roles keep it a table. */
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      table, tbody { display: block; }
+      tbody tr { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+      tbody tr:last-child { border: 0; }
+      tbody td { height: auto; padding: 0 !important; border: 0; color: var(--text-2); font-size: .8125rem; }
+      td:first-child { flex-basis: 100%; }
+      td:nth-child(2)::after { content: " class"; }
+      td:nth-child(3)::after { content: " travel"; }
+      td:nth-child(4)::before { content: "Age "; }
+      td:nth-child(5) { order: -2; flex: 1 0 60%; color: var(--text); font-size: .9375rem; }
+      td:last-child { order: -1; color: var(--text); font-size: .9375rem; }
+    }
+    @media (forced-colors: active) {
+      .seats input { forced-color-adjust: none; --seat: Canvas; --control: CanvasText; }
+      .seats :checked { --seat: Highlight; --control: Highlight; }
+      .seats :checked + span { forced-color-adjust: none; color: HighlightText; }
+      .zero :checked { border: 4px solid Highlight; }
+      .card, #pass { border: 1px solid; }
+      .verdict::before { forced-color-adjust: none; background: CanvasText; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Airline passenger satisfaction</h1>
+    <p>Enter one passenger's flight and survey ratings to see whether the model expects them to be satisfied.</p>
+  </header>
+
+  <form>
+    <section class="card">
+      <h2>Passenger and flight</h2>
+      <div class="fields">
+        <div><label for="class">Class</label><select name="class" id="class"><option>Business</option><option>Eco</option><option>Eco Plus</option></select></div>
+        <div><label for="type_of_travel">Type of travel</label><select name="type_of_travel" id="type_of_travel"><option value="Business travel">Business</option><option value="Personal Travel">Personal</option></select></div>
+        <div><label for="customer_type">Customer type</label><select name="customer_type" id="customer_type"><option value="Loyal Customer">Loyal</option><option value="disloyal Customer">Not loyal</option></select></div>
+        <div><label for="gender">Gender</label><select name="gender" id="gender"><option>Female</option><option>Male</option></select></div>
+        <div><label for="age">Age</label><input type="number" name="age" id="age" min="0" max="120" value="40" required></div>
+        <div><label for="flight_distance">Flight distance</label><input type="number" name="flight_distance" id="flight_distance" min="0" max="20000" value="850" required></div>
+        <div><label for="departure_delay_in_minutes">Departure delay, minutes</label><input type="number" name="departure_delay_in_minutes" id="departure_delay_in_minutes" min="0" max="10000" value="0" required></div>
+        <div><label for="arrival_delay_in_minutes">Arrival delay, minutes (optional)</label><input type="number" name="arrival_delay_in_minutes" id="arrival_delay_in_minutes" min="0" max="10000" value="0"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Service ratings</h2>
+      <p class="note">1 is worst, 5 is best. The dataset also uses 0, documented as "not applicable" only for wifi. Baggage handling has no 0.</p>
+      <h3>On the ground</h3>
+      <div class="ratings">
+        <fieldset id="ease_of_online_booking">
+          <legend>Ease of online booking</legend>
+          <span class="seats">
+            <label><input type="radio" name="ease_of_online_booking" value="1"><span>1</span></label>
+            <label><input type="radio" name="ease_of_online_booking" value="2"><span>2</span></label>
+            <label><input type="radio" name="ease_of_online_booking" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="ease_of_online_booking" value="4"><span>4</span></label>
+            <label><input type="radio" name="ease_of_online_booking" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="ease_of_online_booking" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="departure_arrival_time_convenient">
+          <legend>Departure/arrival time convenient</legend>
+          <span class="seats">
+            <label><input type="radio" name="departure_arrival_time_convenient" value="1"><span>1</span></label>
+            <label><input type="radio" name="departure_arrival_time_convenient" value="2"><span>2</span></label>
+            <label><input type="radio" name="departure_arrival_time_convenient" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="departure_arrival_time_convenient" value="4"><span>4</span></label>
+            <label><input type="radio" name="departure_arrival_time_convenient" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="departure_arrival_time_convenient" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="online_boarding">
+          <legend>Online boarding</legend>
+          <span class="seats">
+            <label><input type="radio" name="online_boarding" value="1"><span>1</span></label>
+            <label><input type="radio" name="online_boarding" value="2"><span>2</span></label>
+            <label><input type="radio" name="online_boarding" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="online_boarding" value="4"><span>4</span></label>
+            <label><input type="radio" name="online_boarding" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="online_boarding" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="checkin_service">
+          <legend>Check-in service</legend>
+          <span class="seats">
+            <label><input type="radio" name="checkin_service" value="1"><span>1</span></label>
+            <label><input type="radio" name="checkin_service" value="2"><span>2</span></label>
+            <label><input type="radio" name="checkin_service" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="checkin_service" value="4"><span>4</span></label>
+            <label><input type="radio" name="checkin_service" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="checkin_service" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="gate_location">
+          <legend>Gate location</legend>
+          <span class="seats">
+            <label><input type="radio" name="gate_location" value="1"><span>1</span></label>
+            <label><input type="radio" name="gate_location" value="2"><span>2</span></label>
+            <label><input type="radio" name="gate_location" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="gate_location" value="4"><span>4</span></label>
+            <label><input type="radio" name="gate_location" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="gate_location" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="baggage_handling">
+          <legend>Baggage handling</legend>
+          <span class="seats">
+            <label><input type="radio" name="baggage_handling" value="1"><span>1</span></label>
+            <label><input type="radio" name="baggage_handling" value="2"><span>2</span></label>
+            <label><input type="radio" name="baggage_handling" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="baggage_handling" value="4"><span>4</span></label>
+            <label><input type="radio" name="baggage_handling" value="5"><span>5</span></label>
+          </span>
+        </fieldset>
+      </div>
+      <h3>In the cabin</h3>
+      <div class="ratings">
+        <fieldset id="seat_comfort">
+          <legend>Seat comfort</legend>
+          <span class="seats">
+            <label><input type="radio" name="seat_comfort" value="1"><span>1</span></label>
+            <label><input type="radio" name="seat_comfort" value="2"><span>2</span></label>
+            <label><input type="radio" name="seat_comfort" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="seat_comfort" value="4"><span>4</span></label>
+            <label><input type="radio" name="seat_comfort" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="seat_comfort" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="leg_room_service">
+          <legend>Leg room service</legend>
+          <span class="seats">
+            <label><input type="radio" name="leg_room_service" value="1"><span>1</span></label>
+            <label><input type="radio" name="leg_room_service" value="2"><span>2</span></label>
+            <label><input type="radio" name="leg_room_service" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="leg_room_service" value="4"><span>4</span></label>
+            <label><input type="radio" name="leg_room_service" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="leg_room_service" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="cleanliness">
+          <legend>Cleanliness</legend>
+          <span class="seats">
+            <label><input type="radio" name="cleanliness" value="1"><span>1</span></label>
+            <label><input type="radio" name="cleanliness" value="2"><span>2</span></label>
+            <label><input type="radio" name="cleanliness" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="cleanliness" value="4"><span>4</span></label>
+            <label><input type="radio" name="cleanliness" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="cleanliness" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="food_and_drink">
+          <legend>Food and drink</legend>
+          <span class="seats">
+            <label><input type="radio" name="food_and_drink" value="1"><span>1</span></label>
+            <label><input type="radio" name="food_and_drink" value="2"><span>2</span></label>
+            <label><input type="radio" name="food_and_drink" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="food_and_drink" value="4"><span>4</span></label>
+            <label><input type="radio" name="food_and_drink" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="food_and_drink" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="inflight_entertainment">
+          <legend>Inflight entertainment</legend>
+          <span class="seats">
+            <label><input type="radio" name="inflight_entertainment" value="1"><span>1</span></label>
+            <label><input type="radio" name="inflight_entertainment" value="2"><span>2</span></label>
+            <label><input type="radio" name="inflight_entertainment" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="inflight_entertainment" value="4"><span>4</span></label>
+            <label><input type="radio" name="inflight_entertainment" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="inflight_entertainment" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="inflight_wifi_service">
+          <legend>Inflight wifi service</legend>
+          <span class="seats">
+            <label><input type="radio" name="inflight_wifi_service" value="1"><span>1</span></label>
+            <label><input type="radio" name="inflight_wifi_service" value="2"><span>2</span></label>
+            <label><input type="radio" name="inflight_wifi_service" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="inflight_wifi_service" value="4"><span>4</span></label>
+            <label><input type="radio" name="inflight_wifi_service" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="inflight_wifi_service" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="on_board_service">
+          <legend>On-board service</legend>
+          <span class="seats">
+            <label><input type="radio" name="on_board_service" value="1"><span>1</span></label>
+            <label><input type="radio" name="on_board_service" value="2"><span>2</span></label>
+            <label><input type="radio" name="on_board_service" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="on_board_service" value="4"><span>4</span></label>
+            <label><input type="radio" name="on_board_service" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="on_board_service" value="0"><span>0</span></label>
+        </fieldset>
+        <fieldset id="inflight_service">
+          <legend>Inflight service</legend>
+          <span class="seats">
+            <label><input type="radio" name="inflight_service" value="1"><span>1</span></label>
+            <label><input type="radio" name="inflight_service" value="2"><span>2</span></label>
+            <label><input type="radio" name="inflight_service" value="3" checked><span>3</span></label>
+            <label><input type="radio" name="inflight_service" value="4"><span>4</span></label>
+            <label><input type="radio" name="inflight_service" value="5"><span>5</span></label>
+          </span>
+          <label class="zero"><input type="radio" name="inflight_service" value="0"><span>0</span></label>
+        </fieldset>
+      </div>
+    </section>
+
+    <div id="error" tabindex="-1" hidden></div>
+    <button>Predict satisfaction</button>
+  </form>
+
+  <aside aria-label="Prediction result">
+    <div id="no-pass">
+      <h2>Result</h2>
+      <p>The model's verdict for this passenger appears here</p>
+    </div>
+    <div id="pass" hidden>
+      <div class="strip"><h2 data-pass="number"></h2><time></time></div>
+      <div class="outcome">
+        <p class="verdict" data-pass="verdict"></p>
+        <p><strong data-pass="probability"></strong> probability</p>
+      </div>
+      <dl>
+        <div><dt>Class</dt><dd data-pass="class"></dd></div>
+        <div><dt>Travel</dt><dd data-pass="travel"></dd></div>
+        <div><dt>Distance</dt><dd data-pass="distance"></dd></div>
+      </dl>
+    </div>
+    <p id="announce" class="sr" role="status"></p>
+  </aside>
+
+  <section class="card">
+    <h2 id="history" tabindex="-1">Recent predictions</h2>
+    <p id="history-status" role="status">Loading</p>
+    <button type="button" id="retry" hidden>Try again</button>
+    <table role="table" aria-labelledby="history" hidden>
+      <thead role="rowgroup"><tr role="row"><th role="columnheader">Time</th><th role="columnheader">Class</th><th role="columnheader">Travel</th><th role="columnheader">Age</th><th role="columnheader">Verdict</th><th role="columnheader">Probability</th></tr></thead>
+      <tbody role="rowgroup"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+  const $ = selector => document.querySelector(selector);
+  const form = $('form');
+  const button = $('form button');
+  const errorBox = $('#error');
+  const table = $('table');
+
+  // Display strings for one saved prediction, shared by the pass and the table.
+  function describe({created_at, passenger, satisfaction, probability}) {
+    return {
+      time: new Date(created_at).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'}),
+      class: passenger.class,
+      travel: passenger.type_of_travel.split(' ')[0],
+      age: passenger.age,
+      verdict: satisfaction[0].toUpperCase() + satisfaction.slice(1),
+      probability: `${(probability * 100).toFixed(1)}%`,
+      tone: satisfaction === 'satisfied' ? 'yes' : 'no',
+    };
+  }
+
+  function showPass(prediction) {
+    const text = {
+      ...describe(prediction),
+      number: `Prediction ${prediction.id}`,
+      distance: prediction.passenger.flight_distance.toLocaleString(),
+    };
+    for (const slot of document.querySelectorAll('[data-pass]')) slot.textContent = text[slot.dataset.pass];
+    $('#pass time').textContent = text.time;
+    $('#pass time').dateTime = prediction.created_at;
+    $('#pass').className = text.tone;
+    $('#pass').hidden = false;
+    $('#no-pass').hidden = true;
+    $('#announce').textContent = `${text.number}: ${text.verdict}, ${text.probability} probability`;
+    $('#pass').scrollIntoView({block: 'nearest'});
+  }
+
+  // detail is a message, or the list of field errors from a 422.
+  function showError(detail) {
+    if (typeof detail === 'string') {
+      errorBox.textContent = detail;
+    } else {
+      const list = document.createElement('ul');
+      detail.forEach(({loc, msg}, index) => {
+        const item = list.appendChild(document.createElement('li'));
+        item.id = `error-${index}`;
+        const name = CSS.escape(loc.at(-1));
+        const control = $(`[name="${name}"]:checked`) ?? $(`form [name="${name}"]`);
+        if (!control) return item.textContent = msg;
+        const link = item.appendChild(document.createElement('a'));
+        link.href = `#${name}`;
+        link.textContent = `${$(`label[for="${name}"], #${name} > legend`).textContent}: ${msg}`;
+        link.onclick = event => { event.preventDefault(); control.focus(); };
+        control.setAttribute('aria-invalid', 'true');
+        control.setAttribute('aria-describedby', item.id);
+      });
+      errorBox.replaceChildren('Check these fields', list);
+    }
+    errorBox.hidden = false;
+    errorBox.focus();
+  }
+
+  let latestLoad = 0;
+  async function loadHistory() {
+    const load = ++latestLoad;
+    let predictions;
+    try {
+      const response = await fetch('predictions');
+      if (response.ok) predictions = await response.json();
+    } catch {}  // handled below, like an error status
+    if (load !== latestLoad) return;  // a newer load already started
+    $('#retry').hidden = Boolean(predictions);
+    if (!predictions) {
+      $('#history-status').textContent = 'Could not load recent predictions';
+      return;
+    }
+    $('#history-status').textContent = predictions.length ? '' : 'No predictions saved yet';
+    table.hidden = !predictions.length;
+    table.tBodies[0].replaceChildren(...predictions.map(prediction => {
+      const text = describe(prediction);
+      const row = document.createElement('tr');
+      row.setAttribute('role', 'row');
+      row.className = text.tone;
+      for (const key of ['time', 'class', 'travel', 'age', 'verdict', 'probability']) {
+        const cell = row.insertCell();
+        cell.setAttribute('role', 'cell');
+        const holder = key === 'verdict' ? cell.appendChild(document.createElement('span')) : cell;
+        if (key === 'verdict') holder.className = 'verdict';
+        holder.textContent = text[key];
+      }
+      return row;
+    }));
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.ariaDisabled) return;
+    button.ariaDisabled = 'true';  // not disabled, which would drop keyboard focus
+    errorBox.hidden = true;
+    // Clear the last result first, so it never looks like the answer to this submission.
+    $('#pass').hidden = true;
+    $('#no-pass').hidden = false;
+    $('#announce').textContent = '';
+    for (const control of form.querySelectorAll('[aria-invalid]')) {
+      control.removeAttribute('aria-invalid');
+      control.removeAttribute('aria-describedby');
+    }
+    const passenger = {};
+    for (const [name, value] of new FormData(form)) {
+      if (value === '') continue;  // only the optional arrival delay can be empty here
+      passenger[name] = isNaN(value) ? value : Number(value);
+    }
+    try {
+      const response = await fetch('predict', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(passenger),
+      });
+      if (response.ok) {
+        showPass(await response.json());
+        loadHistory();
+      } else {
+        const {detail} = await response.json().catch(() => ({}));
+        showError(detail ?? `The server could not make a prediction (error ${response.status}). Try again.`);
+      }
+    } catch {
+      showError('Could not reach the server. Check your connection and try again.');
+    } finally {
+      button.ariaDisabled = null;
+    }
+  });
+
+  $('#retry').addEventListener('click', async () => {
+    await loadHistory();
+    if ($('#retry').hidden) $('#history').focus();
+  });
+
+  loadHistory();
+</script>
+</body>
+</html>

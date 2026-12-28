@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest
+      - run: docker build -t airline-satisfaction .
+      - name: Smoke-test the container
+        run: |
+          docker run -d --name app --network host \
+            -e DATABASE_URL=postgresql+psycopg://postgres:ci@localhost:5432/postgres airline-satisfaction
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8000/health \
+            || { docker logs app; exit 1; }
+          PYTHONPATH=.:tests DATABASE_URL=sqlite:// python -c "import json, test_api; print(json.dumps(test_api.HAPPY))" \
+            | curl --fail-with-body --silent --show-error http://localhost:8000/predict -H 'Content-Type: application/json' -d @-
+          curl --fail --silent --show-error http://localhost:8000/predictions \
+            | jq -e 'length == 1 and (.[0].created_at | test("(Z|[+-][0-9]{2}:[0-9]{2})$"))'

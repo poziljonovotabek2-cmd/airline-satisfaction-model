@@ -1,0 +1,38 @@
+{
+  "gpu": "Tesla T4",
+  "versions": {
+    "python": "3.13.18",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.3.0",
+    "pandas": "2.2.3",
+    "numpy": "2.4.6"
+  },
+  "train_rows": 103904,
+  "test_rows": 25976,
+  "search": {
+    "configurations": 30,
+    "cv_roc_auc": 0.9953,
+    "seconds": 160.2,
+    "best_params": {
+      "subsample": 0.85,
+      "reg_lambda": 0.5,
+      "n_estimators": 300,
+      "min_child_weight": 1,
+      "max_depth": 10,
+      "learning_rate": 0.05,
+      "colsample_bytree": 1.0
+    }
+  },
+  "test": {
+    "sklearn_baseline": {
+      "accuracy": 0.9637,
+      "roc_auc": 0.995,
+      "training_seconds": 1.95
+    },
+    "xgboost": {
+      "accuracy": 0.9645,
+      "roc_auc": 0.9956,
+      "training_seconds": 1.7
+    }
+  }
+}

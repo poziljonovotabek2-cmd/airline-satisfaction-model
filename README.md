@@ -2,6 +2,8 @@
 
 Predicts whether an airline passenger is **satisfied** or **neutral or dissatisfied** from their flight details and survey ratings. One scikit-learn pipeline (ordinal encoding and `HistGradientBoostingClassifier`) contains all the preprocessing and is served by FastAPI with a small web page.
 
+![The web page: flight details and seat-shaped ratings on the left, and on the right a result card with the verdict, its probability and the three strongest reasons](docs/screenshot.png)
+
 | File | Purpose |
 |---|---|
 | `train.py` | Trains the pipeline; writes `app/model.joblib` and `metrics.json` |
@@ -144,4 +146,6 @@ The tests use an in-memory SQLite database. GitHub Actions runs them, builds the
 
 `airline_passanger_satisfaction.joblib` is the project's first model, a Random Forest saved with scikit-learn 1.8.0 and kept in Git LFS. It does not load with the scikit-learn 1.10.0 used here, and the label encoders it needs were never saved. Nothing in this project uses it.
 
-No license has been chosen for this repository yet.
+## License
+
+[Apache License 2.0](LICENSE). It covers this repository's code and models, not the Kaggle dataset, which has its own terms.
